@@ -19,8 +19,14 @@ const DRAW = {
 
 export default class BootScene extends Phaser.Scene {
   constructor() { super('Boot'); }
+  preload() { this.load.spritesheet('player', 'assets/sprites/player.png', { frameWidth: 64, frameHeight: 64 }); }
   async create() {
-    const mk = (key, w, h, fn) => { const t = this.textures.createCanvas(key, w, h); fn(t.getContext()); t.refresh(); };
+    // Placeholder art is drawn at 1x then pixel-doubled to match the 32px LPC scale.
+    const mk = (key, w, h, fn) => {
+      const tmp = document.createElement('canvas'); tmp.width = w; tmp.height = h; fn(tmp.getContext('2d'));
+      const t = this.textures.createCanvas(key, w * 2, h * 2), c = t.getContext();
+      c.imageSmoothingEnabled = false; c.drawImage(tmp, 0, 0, w * 2, h * 2); t.refresh();
+    };
     let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
     const tile = (c, i, base, a, b) => { R(c, base, i * 16, 0, 16, 16); for (let n = 0; n < 16; n++) R(c, n % 2 ? a : b, i * 16 + ((rnd() * 15) | 0), (rnd() * 15) | 0, 1, 1); };
     // Tileset: 12 biomes x 2 variants, then water (24) and sand (25).
@@ -37,14 +43,14 @@ export default class BootScene extends Phaser.Scene {
     }));
     mk('shadow', 16, 6, (c) => { [[4, 8], [1, 14], [0, 16], [0, 16], [1, 14], [4, 8]].forEach(([x, w], y) => R(c, 'rgba(0,0,0,0.35)', x, y, w, 1)); });
     mk('leaf', 2, 2, (c) => R(c, '#6cbf5a', 0, 0, 2, 2));
-    const body = (c, dir) => {
-      R(c, '#2b2b4a', 5, 12, 3, 4); R(c, '#2b2b4a', 8, 12, 3, 4); R(c, '#b8432f', 4, 7, 8, 6); R(c, '#f0c08a', 5, 2, 6, 6); R(c, '#5a3418', 4, 1, 8, 3);
-      R(c, '#f0c08a', 3, 8, 1, 3); R(c, '#f0c08a', 12, 8, 1, 3);
-      if (dir === 'down') { R(c, '#222', 6, 5, 1, 1); R(c, '#222', 9, 5, 1, 1); }
-      else if (dir === 'up') R(c, '#5a3418', 5, 1, 6, 7);
-      else { R(c, '#222', 9, 5, 1, 1); R(c, '#5a3418', 4, 1, 4, 6); }
-    };
-    ['down', 'up', 'side'].forEach((d) => mk('p_' + d, 16, 16, (c) => body(c, d)));
+    // LPC sheet: 13 cols x 54 rows of 64px frames; rows per animation are up,left,down,right.
+    ['up', 'left', 'down', 'right'].forEach((d, i) => {
+      const f = (row, a, z) => this.anims.generateFrameNumbers('player', { start: row * 13 + a, end: row * 13 + z });
+      this.anims.create({ key: 'idle_' + d, frames: [{ key: 'player', frame: (8 + i) * 13 }], frameRate: 1 });
+      this.anims.create({ key: 'walk_' + d, frames: f(8 + i, 1, 8), frameRate: 10, repeat: -1 });
+      this.anims.create({ key: 'slash_' + d, frames: f(12 + i, 0, 5), frameRate: 18 });
+      this.anims.create({ key: 'run_' + d, frames: f(38 + i, 0, 7), frameRate: 16, repeat: -1 });
+    });
 
     // Save / seed. Use ?reset to wipe the save, ?seed=123 for a new world with a chosen seed.
     const q = new URLSearchParams(location.search);
