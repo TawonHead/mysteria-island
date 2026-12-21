@@ -1,4 +1,4 @@
-[DEVELOPMENT_LOG.md](https://github.com/user-attachments/files/36628940/DEVELOPMENT_LOG.md)
+[DEVELOPMENT_LOG.md](https://github.com/user-attachments/files/36630452/DEVELOPMENT_LOG.md)
 # Development Log
 
 ## Phase 1 – Foundation ✅
@@ -16,6 +16,11 @@
 - Persistence (IndexedDB, slot1): seed, position, explored chunks, harvested props, gathered resources. Autosave every 10s + on tab hide.
 - Exploration: tap minimap (top-right) or press M for the full fog-of-war map.
 - Dev URLs: `?reset` wipes the save, `?seed=123` picks a seed for a new world.
+
+## Phase 2.5 – LPC character ✅
+- World scale moved to 32px tiles (placeholder art pixel-doubled); old saves are converted automatically.
+- Player uses the LPC spritesheet: walk, slash (attack), run (dodge) animations in 4 directions.
+- In-game credits via the [i] button; CREDITS.md added.
 
 ## Known issues / not yet built
 - Inventory/Interact buttons and quick slots arrive with Phases 4–6 (no fake buttons).
