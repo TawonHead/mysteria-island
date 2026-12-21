@@ -1,4 +1,4 @@
-export const TILE = 16;
+export const TILE = 32;
 export const VIEW_H = 270;            // internal height; width follows device aspect
 export const SAFE_X = 22;             // HUD safe margins (game px) for notches / rounded corners
 export const SAFE_Y = 10;
