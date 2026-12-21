@@ -52,7 +52,7 @@ export default class ChunkManager {
   spawn(p, ck) {
     const s = this.s.add.image(p.x, p.y, p.tex).setOrigin(0.5, 1).setDepth(p.y);
     Object.assign(s, { kind: p.kind, hp: HP[p.kind], pkey: p.key, res: p.res, ck });
-    if (COLL[p.kind]) { s.zone = this.s.add.zone(p.x, p.y - 3, COLL[p.kind], 6); this.trunks.add(s.zone); }
+    if (COLL[p.kind]) { s.zone = this.s.add.zone(p.x, p.y - 12, COLL[p.kind] * 2, 12); this.trunks.add(s.zone); }
     return s;
   }
 
@@ -72,7 +72,7 @@ export default class ChunkManager {
   near(x, y, r) {
     const out = [];
     for (const ch of this.chunks.values())
-      for (const p of ch.props) if (Math.abs(p.x - x) < r && Math.abs(p.y - 6 - y) < r && Math.hypot(p.x - x, p.y - 6 - y) < r) out.push(p);
+      for (const p of ch.props) if (Math.abs(p.x - x) < r && Math.abs(p.y - 12 - y) < r && Math.hypot(p.x - x, p.y - 12 - y) < r) out.push(p);
     return out;
   }
 }
