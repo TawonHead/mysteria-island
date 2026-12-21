@@ -49,7 +49,7 @@ export function generateChunk(seed, cx, cy) {
         acc += dens;
         if (r < acc) {
           props.push({ kind, tex: kind + '_' + c, res: resourceOf(kind, b), key: tx + ',' + ty,
-            x: tx * TILE + 4 + hash(tx, ty, seed + 5) * 8, y: ty * TILE + TILE });
+            x: tx * TILE + TILE * 0.25 + hash(tx, ty, seed + 5) * TILE * 0.5, y: ty * TILE + TILE });
           break;
         }
       }
