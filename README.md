@@ -1,4 +1,4 @@
-[README.md](https://github.com/user-attachments/files/36628972/README.md)
+[README.md](https://github.com/user-attachments/files/36630471/README.md)
 # Mysteria Island: The Lost World
 2D top-down pixel-art survival RPG (Phaser 3 + Vite), landscape-first for mobile.
 
@@ -8,6 +8,9 @@ npm install
 npm run dev        # desktop: http://localhost:5173
 ```
 Phone testing: same Wi-Fi, open the "Network" URL Vite prints. Add `?touch` to the URL to force touch controls on desktop.
+
+## Art
+Character: LPC sprites, see `CREDITS.md` (attribution required). Tiles/props are placeholder art generated in code.
 
 ## World
 Infinite seeded world, 12 biomes, saved automatically in your browser (IndexedDB). Open the URL with `?reset` to start over or `?seed=123` for a specific new world.
