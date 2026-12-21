@@ -1,3 +1,4 @@
+[CREDITS.md](https://github.com/user-attachments/files/36656379/CREDITS.md)
 # Credits
 
 ## Character sprites
