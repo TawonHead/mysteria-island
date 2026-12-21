@@ -1,5 +1,6 @@
-import { TILE } from '../core/Config.js';
-export const T = { GRASS: 0, GRASS2: 1, DARK: 2, WATER: 3, SAND: 4 };
+import { TILE, CHUNK } from '../core/Config.js';
+import { BIOMES, WATER_T, SAND_T, resourceOf } from '../data/biomes.js';
+export const WATER = 12, SAND = 13;
 
 export const hash = (x, y, s) => {
   let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(s, 1274126177);
@@ -12,28 +13,48 @@ export function noise(x, y, s) {
   const a = hash(xi, yi, s), b = hash(xi + 1, yi, s), c = hash(xi, yi + 1, s), d = hash(xi + 1, yi + 1, s);
   return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
 }
+const fbm = (x, y, s) => noise(x, y, s) * 0.65 + noise(x * 2.1, y * 2.1, s + 7) * 0.35;
+const sm = (x, y, s, sc) => { const v = (fbm(x / sc, y / sc, s) - 0.5) * 1.8 + 0.5; return v < 0 ? 0 : v > 1 ? 1 : v; };
 
-// Deterministic island: same seed => same world. (Phase 2 turns this into per-chunk generation.)
-export function generate(seed, W, H) {
-  const tiles = [], props = [], cx = W / 2, cy = H / 2;
-  for (let y = 0; y < H; y++) {
+// Pure function of (seed, tile x, tile y): same world every visit, no storage needed.
+export function codeAt(seed, x, y) {
+  const d = Math.hypot(x, y);
+  if (d < 10) return 0; // guaranteed Ancient Forest spawn
+  let e = sm(x, y, seed, 60);
+  if (d < 22) e = Math.max(e, 0.5);
+  if (e < 0.25) return WATER;
+  if (e < 0.28) return SAND;
+  const t = sm(x, y, seed + 1, 110), m = sm(x, y, seed + 2, 90), w = sm(x, y, seed + 3, 130);
+  if (e > 0.86) return w > 0.5 ? 10 : 4;
+  if (w > 0.84) return 7;
+  if (w < 0.14) return 11;
+  if (t < 0.27) return 6;
+  if (t > 0.75) return 5;
+  if (m > 0.66) return t > 0.5 ? 3 : 2;
+  if (m < 0.3) return w > 0.5 ? 9 : 8;
+  return m < 0.5 ? 0 : 1;
+}
+
+export function generateChunk(seed, cx, cy) {
+  const tiles = [], props = [], ox = cx * CHUNK, oy = cy * CHUNK;
+  for (let j = 0; j < CHUNK; j++) {
     const row = [];
-    for (let x = 0; x < W; x++) {
-      const d = Math.hypot((x - cx) / cx, (y - cy) / cy);
-      const near = Math.hypot(x - cx, y - cy);
-      let e = noise(x / 14, y / 14, seed) * 0.6 + noise(x / 5, y / 5, seed + 1) * 0.4 + 0.2 - d * d * 0.55;
-      if (near < 7) e = Math.max(e, 0.6); // guaranteed landing zone
-      let t;
-      if (e < 0.3) t = T.WATER;
-      else if (e < 0.35) t = T.SAND;
-      else t = noise(x / 9, y / 9, seed + 2) > 0.58 ? T.DARK : hash(x, y, seed + 3) < 0.25 ? T.GRASS2 : T.GRASS;
-      row.push(t);
-      if (t === T.WATER || t === T.SAND || near < 3) continue;
-      const r = hash(x, y, seed + 4), dense = t === T.DARK ? 0.2 : 0.1;
-      const kind = r < dense ? 'tree' : r < dense + 0.04 ? 'bush' : r < dense + 0.06 ? 'rock' : null;
-      if (kind) props.push({ kind, x: x * TILE + 4 + hash(x, y, seed + 5) * 8, y: y * TILE + TILE });
+    for (let i = 0; i < CHUNK; i++) {
+      const tx = ox + i, ty = oy + j, c = codeAt(seed, tx, ty);
+      row.push(c === WATER ? WATER_T : c === SAND ? SAND_T : c * 2 + (hash(tx, ty, seed + 3) < 0.3 ? 1 : 0));
+      if (c >= WATER || Math.hypot(tx, ty) < 3) continue;
+      const b = BIOMES[c], r = hash(tx, ty, seed + 4);
+      let acc = 0;
+      for (const [kind, dens] of b.props) {
+        acc += dens;
+        if (r < acc) {
+          props.push({ kind, tex: kind + '_' + c, res: resourceOf(kind, b), key: tx + ',' + ty,
+            x: tx * TILE + 4 + hash(tx, ty, seed + 5) * 8, y: ty * TILE + TILE });
+          break;
+        }
+      }
     }
     tiles.push(row);
   }
-  return { tiles, props, spawn: { x: cx * TILE + 8, y: cy * TILE + 8 } };
+  return { tiles, props };
 }
