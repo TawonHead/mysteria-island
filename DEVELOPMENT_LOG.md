@@ -1,4 +1,4 @@
-[DEVELOPMENT_LOG.md](https://github.com/user-attachments/files/36630452/DEVELOPMENT_LOG.md)
+[DEVELOPMENT_LOG.md](https://github.com/user-attachments/files/36656417/DEVELOPMENT_LOG.md)
 # Development Log
 
 ## Phase 1 – Foundation ✅
@@ -21,6 +21,11 @@
 - World scale moved to 32px tiles (placeholder art pixel-doubled); old saves are converted automatically.
 - Player uses the LPC spritesheet: walk, slash (attack), run (dodge) animations in 4 directions.
 - In-game credits via the [i] button; CREDITS.md added.
+
+## Phase 2.6 – Scale pass ✅
+- Biome noise scales ~3x larger (patches ~100+ tiles wide); spawn forest radius 14 tiles.
+- Trees (~128px), huts, pillars, giant mushrooms and crystals redrawn well above player height (~52px); tall props are thinned so canopies do not overlap everything.
+- NOTE: terrain changed for existing seeds - open the game with `?reset` once.
 
 ## Known issues / not yet built
 - Inventory/Interact buttons and quick slots arrive with Phases 4–6 (no fake buttons).
