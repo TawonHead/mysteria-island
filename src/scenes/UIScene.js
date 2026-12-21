@@ -1,8 +1,11 @@
 import Phaser from 'phaser';
-import { SAFE_X, SAFE_Y, isTouch, CS } from '../core/Config.js';
+import { SAFE_X, SAFE_Y, isTouch, CS, TILE } from '../core/Config.js';
 import { controls } from '../core/Controls.js';
 import { BIOMES, CODE_COLORS } from '../data/biomes.js';
 
+const CREDITS = 'CREDITS\n\nCharacter sprites: Universal LPC Spritesheet Generator (Liberated Pixel Cup)\n' +
+  'bluecarrot16, JaidynReiman, Benjamin K. Smith (BenCreating), Evert, Eliza Wyatt (ElizaWy), TheraHedwig, MuffinElZangano, Durrani, Johannes Sjölund (wulax), Stephen Challener (Redshrike), Matthew Krohn (makrohn), kcilds / Rocetti / Eredah\n\n' +
+  'Licenses: OGA-BY 3.0 (body, head, face, pants) · CC-BY 4.0 (hair)\nFull details: CREDITS.md\n\n(tap to close)';
 const MM = 45; // minimap: 15x15 chunks at 3px
 export default class UIScene extends Phaser.Scene {
   constructor() { super('UI'); }
@@ -30,6 +33,11 @@ export default class UIScene extends Phaser.Scene {
     const fs = this.add.text(W - SAFE_X, y0 + MM + 4, '[ ]', { ...font, backgroundColor: '#00000066', padding: { x: 4, y: 2 } }).setOrigin(1, 0).setInteractive();
     fs.on('pointerdown', () => { this.scale.toggleFullscreen(); screen.orientation?.lock?.('landscape').catch(() => {}); });
 
+    const cr = this.add.text(W - SAFE_X, y0 + MM + 22, '[i]', { ...font, backgroundColor: '#00000066', padding: { x: 4, y: 2 } }).setOrigin(1, 0).setInteractive();
+    this.crBg = this.add.rectangle(0, 0, W, H, 0x05080c, 0.94).setOrigin(0).setDepth(10).setVisible(false).setInteractive();
+    this.crTx = this.add.text(W / 2, H / 2, CREDITS, { font: '8px monospace', color: '#e8e8e8', align: 'center', wordWrap: { width: W - 80 } }).setOrigin(0.5).setDepth(11).setVisible(false);
+    const tg = () => { const v = !this.crBg.visible; this.crBg.setVisible(v); this.crTx.setVisible(v); };
+    cr.on('pointerdown', tg); this.crBg.on('pointerdown', tg);
     world.events.on('chunk', () => { this.drawMini(); if (this.mapOpen) this.drawFull(); });
     world.events.on('gather', () => this.drawRes());
     world.events.on('saved', () => { this.tweens.killTweensOf(this.saved); this.saved.setAlpha(1); this.tweens.add({ targets: this.saved, alpha: 0, delay: 600, duration: 600 }); });
@@ -113,6 +121,6 @@ export default class UIScene extends Phaser.Scene {
       this.tweens.add({ targets: this.title, alpha: 0, delay: 1800, duration: 1000 });
     }
     const name = c < 12 ? BIOMES[c].name : c === 12 ? 'Open Water' : 'Shoreline';
-    this.info.setText(`${Math.round(this.game.loop.actualFps)} fps  x${(p.x / 16) | 0} y${(p.y / 16) | 0}\n${name}  seed ${w.seed}`);
+    this.info.setText(`${Math.round(this.game.loop.actualFps)} fps  x${(p.x / TILE) | 0} y${(p.y / TILE) | 0}\n${name}  seed ${w.seed}`);
   }
 }
