@@ -18,6 +18,6 @@ export const BIOMES = [
 ];
 export const CODE_COLORS = [...BIOMES.map((b) => b.map), '#2f6fa8', '#d8c27a'];
 export const HP = { tree: 3, bush: 1, rock: 4, crystal: 4, mushroom: 2, pillar: 5, hut: 6 };
-export const COLL = { tree: 8, rock: 12, crystal: 10, mushroom: 8, pillar: 10, hut: 20 }; // trunk collider width (bush = walk-through)
+export const COLL = { tree: 8, rock: 12, crystal: 7, mushroom: 6, pillar: 7, hut: 40 }; // trunk collider width (bush = walk-through)
 export const resourceOf = (kind, b) =>
   ({ tree: 'Wood', bush: 'Fiber', crystal: 'Crystal', mushroom: 'Spores', pillar: 'Ancient Fragment', hut: 'Wood' })[kind] || b.ore || 'Stone';
