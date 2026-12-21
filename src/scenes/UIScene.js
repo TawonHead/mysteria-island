@@ -1,29 +1,42 @@
 import Phaser from 'phaser';
-import { SAFE_X, SAFE_Y, isTouch, SEED } from '../core/Config.js';
+import { SAFE_X, SAFE_Y, isTouch, CS } from '../core/Config.js';
 import { controls } from '../core/Controls.js';
+import { BIOMES, CODE_COLORS } from '../data/biomes.js';
 
+const MM = 45; // minimap: 15x15 chunks at 3px
 export default class UIScene extends Phaser.Scene {
   constructor() { super('UI'); }
 
   create() {
-    const W = this.scale.width, H = this.scale.height;
-    const font = { font: '8px monospace', color: '#ffffff' };
-    this.info = this.add.text(SAFE_X, SAFE_Y, '', font).setShadow(1, 1, '#000', 0, false, true);
-    const title = this.add.text(W / 2, 40, 'MYSTERIA ISLAND', { font: 'bold 16px monospace', color: '#e8d9a0' })
-      .setOrigin(0.5).setShadow(1, 1, '#000', 0, false, true);
-    this.tweens.add({ targets: title, alpha: 0, delay: 2500, duration: 1200 });
+    const W = this.scale.width, H = this.scale.height, world = (this.world = this.scene.get('World'));
+    this.W = W; this.H = H; this.lastBiome = -1; this.mapOpen = false;
+    this.col = CODE_COLORS.map((s) => Phaser.Display.Color.HexStringToColor(s).color);
+    const font = { font: '8px monospace', color: '#ffffff' }, sh = (t) => t.setShadow(1, 1, '#000', 0, false, true);
+    this.amb = this.add.rectangle(0, 0, W, H, 0, 1).setOrigin(0).setAlpha(0); // biome atmosphere tint
+    this.info = sh(this.add.text(SAFE_X, SAFE_Y, '', font));
+    this.res = sh(this.add.text(SAFE_X, SAFE_Y + 20, '', { ...font, color: '#ffe9a0' }));
+    this.title = sh(this.add.text(W / 2, 40, '', { font: 'bold 12px monospace', color: '#e8d9a0' }).setOrigin(0.5).setAlpha(0));
+    this.saved = sh(this.add.text(SAFE_X, H - SAFE_Y, 'SAVED', { ...font, color: '#9fd8a0' }).setOrigin(0, 1).setAlpha(0));
 
-    // Fullscreen (hides browser bars; tries to lock landscape on Android).
-    const fs = this.add.text(W - SAFE_X, SAFE_Y, '[ ]', { ...font, backgroundColor: '#00000066', padding: { x: 4, y: 2 } })
-      .setOrigin(1, 0).setInteractive();
-    fs.on('pointerdown', () => {
-      this.scale.toggleFullscreen();
-      screen.orientation?.lock?.('landscape').catch(() => {});
-    });
+    const x0 = (this.x0 = W - SAFE_X - MM), y0 = (this.y0 = SAFE_Y);
+    this.add.rectangle(x0, y0, MM, MM, 0x000000, 0.5).setOrigin(0).setStrokeStyle(1, 0xffffff, 0.6).setInteractive()
+      .on('pointerdown', () => this.toggleMap());
+    this.mm = this.add.graphics();
+    this.fmBg = this.add.rectangle(0, 0, W, H, 0x05080c, 0.92).setOrigin(0).setDepth(10).setVisible(false).setInteractive().on('pointerdown', () => this.toggleMap());
+    this.fm = this.add.graphics().setDepth(11).setVisible(false);
+    this.fmText = sh(this.add.text(W / 2, SAFE_Y, 'MAP  (tap or M to close)', font).setOrigin(0.5, 0).setDepth(12).setVisible(false));
+    this.input.keyboard.on('keydown-M', () => this.toggleMap());
+
+    const fs = this.add.text(W - SAFE_X, y0 + MM + 4, '[ ]', { ...font, backgroundColor: '#00000066', padding: { x: 4, y: 2 } }).setOrigin(1, 0).setInteractive();
+    fs.on('pointerdown', () => { this.scale.toggleFullscreen(); screen.orientation?.lock?.('landscape').catch(() => {}); });
+
+    world.events.on('chunk', () => { this.drawMini(); if (this.mapOpen) this.drawFull(); });
+    world.events.on('gather', () => this.drawRes());
+    world.events.on('saved', () => { this.tweens.killTweensOf(this.saved); this.saved.setAlpha(1); this.tweens.add({ targets: this.saved, alpha: 0, delay: 600, duration: 600 }); });
+    this.drawMini(); this.drawRes();
 
     if (!isTouch()) {
-      this.add.text(W / 2, H - SAFE_Y, 'WASD/Arrows move · SPACE/Click attack · SHIFT dodge · Wheel zoom', font)
-        .setOrigin(0.5, 1).setAlpha(0.7).setShadow(1, 1, '#000', 0, false, true);
+      sh(this.add.text(W / 2, H - SAFE_Y, 'WASD move · SPACE/Click attack/harvest · SHIFT dodge · M map · Wheel zoom', font).setOrigin(0.5, 1).setAlpha(0.7));
       return;
     }
     this.input.addPointer(2);
@@ -31,6 +44,35 @@ export default class UIScene extends Phaser.Scene {
     this.button(W - SAFE_X - 28, H - SAFE_Y - 30, 22, 'ATK', 0xc0392b, () => (controls.attack = true));
     this.button(W - SAFE_X - 76, H - SAFE_Y - 20, 16, 'DODGE', 0x2980b9, () => (controls.dodge = true));
   }
+
+  toggleMap() {
+    this.mapOpen = !this.mapOpen;
+    [this.fmBg, this.fm, this.fmText].forEach((o) => o.setVisible(this.mapOpen));
+    if (this.mapOpen) this.drawFull();
+  }
+
+  chunkPos() { const p = this.world.player; return [Math.floor(p.x / CS), Math.floor(p.y / CS)]; }
+
+  drawMini() {
+    const [cx, cy] = this.chunkPos(), ex = this.world.cm.explored, g = this.mm.clear();
+    for (let dy = -7; dy <= 7; dy++) for (let dx = -7; dx <= 7; dx++) {
+      const v = ex[cx + dx + ',' + (cy + dy)];
+      if (v !== undefined) g.fillStyle(this.col[v], 1).fillRect(this.x0 + (dx + 7) * 3, this.y0 + (dy + 7) * 3, 3, 3);
+    }
+    g.fillStyle(0xff4040, 1).fillRect(this.x0 + 21, this.y0 + 21, 3, 3);
+  }
+
+  drawFull() {
+    const [cx, cy] = this.chunkPos(), S = 5, hx = Math.floor(this.W / 2 / S), hy = Math.floor(this.H / 2 / S), g = this.fm.clear();
+    for (const k in this.world.cm.explored) {
+      const [a, b] = k.split(',').map(Number), dx = a - cx, dy = b - cy;
+      if (Math.abs(dx) > hx || Math.abs(dy) > hy) continue;
+      g.fillStyle(this.col[this.world.cm.explored[k]], 1).fillRect(this.W / 2 - S / 2 + dx * S, this.H / 2 - S / 2 + dy * S, S, S);
+    }
+    g.fillStyle(0xff4040, 1).fillRect(this.W / 2 - 3, this.H / 2 - 3, 6, 6).lineStyle(1, 0xffffff, 1).strokeRect(this.W / 2 - 3, this.H / 2 - 3, 6, 6);
+  }
+
+  drawRes() { this.res.setText(Object.entries(this.world.gathered).map(([k, v]) => `${k} ${v}`).join('\n')); }
 
   button(x, y, r, label, color, onDown) {
     const b = this.add.circle(x, y, r, color, 0.4).setStrokeStyle(2, 0xffffff, 0.6).setInteractive();
@@ -47,7 +89,7 @@ export default class UIScene extends Phaser.Scene {
     let id = -1, ox = hx, oy = hy;
     const reset = () => { id = -1; controls.move.x = controls.move.y = 0; base.setPosition(hx, hy); thumb.setPosition(hx, hy); };
     this.input.on('pointerdown', (p, over) => {
-      if (id !== -1 || over.length || p.x > W * 0.5) return; // left half only, never through a button
+      if (id !== -1 || over.length || p.x > W * 0.5) return;
       id = p.id; ox = Phaser.Math.Clamp(p.x, SAFE_X + R, W * 0.5); oy = Phaser.Math.Clamp(p.y, R + 10, H - R - 4);
       base.setPosition(ox, oy); thumb.setPosition(ox, oy);
     });
@@ -63,7 +105,14 @@ export default class UIScene extends Phaser.Scene {
   }
 
   update() {
-    const p = this.scene.get('World').player;
-    if (p) this.info.setText(`${Math.round(this.game.loop.actualFps)} fps  x${(p.x / 16) | 0} y${(p.y / 16) | 0}\nAncient Forest  seed ${SEED}`);
+    const w = this.world, p = w.player, c = w.biome;
+    if (c < 12 && c !== this.lastBiome) {
+      this.lastBiome = c; const b = BIOMES[c];
+      this.amb.setFillStyle(b.amb[0], 1); this.tweens.killTweensOf(this.amb); this.tweens.add({ targets: this.amb, alpha: b.amb[1], duration: 1500 });
+      this.tweens.killTweensOf(this.title); this.title.setText('— ' + b.name.toUpperCase() + ' —').setAlpha(1);
+      this.tweens.add({ targets: this.title, alpha: 0, delay: 1800, duration: 1000 });
+    }
+    const name = c < 12 ? BIOMES[c].name : c === 12 ? 'Open Water' : 'Shoreline';
+    this.info.setText(`${Math.round(this.game.loop.actualFps)} fps  x${(p.x / 16) | 0} y${(p.y / 16) | 0}\n${name}  seed ${w.seed}`);
   }
 }
