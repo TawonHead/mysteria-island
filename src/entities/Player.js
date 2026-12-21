@@ -6,10 +6,9 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
     super(scene, x, y, 'p_down');
     scene.add.existing(this); scene.physics.add.existing(this);
     this.body.setSize(8, 6).setOffset(4, 10); // feet-only collider
-    this.setCollideWorldBounds(true);
     this.face = new Phaser.Math.Vector2(0, 1);
     this.speed = 80; this.dashUntil = 0; this.dashReady = 0; this.atkReady = 0;
-    this.shadow = scene.add.image(x, y, 'shadow').setDepth(1);
+    this.shadow = scene.add.image(x, y, "shadow").setDepth(-1e8);
     const kb = scene.input.keyboard;
     this.k = { ...kb.createCursorKeys(), ...kb.addKeys('W,A,S,D,J') };
   }
