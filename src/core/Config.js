@@ -1,8 +1,5 @@
 export const TILE = 16;
 export const VIEW_H = 270;            // internal height; width follows device aspect
-export const WORLD_W = 96;            // Phase 1 fixed island (tiles); chunks arrive in Phase 2
-export const WORLD_H = 72;
-export const SEED = 20240101;
 export const SAFE_X = 22;             // HUD safe margins (game px) for notches / rounded corners
 export const SAFE_Y = 10;
 
@@ -14,3 +11,6 @@ export function viewWidth() {
 }
 export const isTouch = () =>
   matchMedia('(pointer: coarse)').matches || new URLSearchParams(location.search).has('touch');
+export const CHUNK = 16;              // tiles per chunk side
+export const CS = CHUNK * TILE;       // chunk size in px
+export const LOAD_R = 2;              // chunks loaded around the player (5x5)
