@@ -1,4 +1,5 @@
-export const TILE = 32;
+export const TILE = 16;      // matches the Craftpix pack (16px tiles, 32px characters)
+export const ZOOM = 2;       // default camera zoom (integer = crisp pixels)
 export const VIEW_H = 270;            // internal height; width follows device aspect
 export const SAFE_X = 22;             // HUD safe margins (game px) for notches / rounded corners
 export const SAFE_Y = 10;
